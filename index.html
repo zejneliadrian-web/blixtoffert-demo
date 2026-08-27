@@ -126,6 +126,9 @@
   .q-alt.on{border-color:transparent; color:#04121a; font-weight:640;
     background:linear-gradient(120deg,var(--cyan),var(--violet))}
   .q-hint{font-size:12.5px; color:var(--muted-2); margin:-9px 0 12px; font-family:var(--mono)}
+  .q-textarea{width:100%; background:var(--bg); border:1px solid var(--line); color:var(--text);
+    padding:14px 15px; border-radius:10px; font-size:15px; font-family:var(--font); resize:vertical; min-height:120px}
+  .q-textarea:focus{outline:2px solid var(--cyan); outline-offset:1px; border-color:transparent}
   .q-alt.multi{padding-left:38px; position:relative}
   .q-alt.multi::before{content:""; position:absolute; left:13px; top:50%; margin-top:-8px;
     width:15px; height:15px; border-radius:4px; border:1.5px solid var(--muted-2); background:var(--bg); transition:all .15s}
@@ -772,6 +775,18 @@ function beraknaPris(jobb, valda){
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 
+  function skickaLead(form, payload){
+    if(BLIXTOFFERT_WEBHOOK){
+      fetch(BLIXTOFFERT_WEBHOOK, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).catch(function(){ /* tyst — kunden ska se bekräftelsen oavsett nätverksfel */ });
+    }
+    form.outerHTML = '<div class="ok-box"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>' +
+      '<div>Tack! I skarpt läge hade du fått en bekräftelse på mejlen och elektrikern en notis om din förfrågan.</div></div>';
+  }
+
   function visaSteg(n){
     s1.hidden = n!==1; s2.hidden = n!==2; s3.hidden = n!==3;
     pills.forEach(function(p){
@@ -788,15 +803,87 @@ function beraknaPris(jobb, valda){
   s1.innerHTML = '<div class="jobb-grid">' + JOBB.map(function(j,i){
     return '<button type="button" class="jobb-card" data-i="'+i+'">' +
       '<span class="ic">'+j.ikon+'</span><b>'+esc(j.namn)+'</b><span>'+esc(j.kort)+'</span></button>';
-  }).join('') + '</div>';
+  }).join('') +
+    '<button type="button" class="jobb-card" data-i="annat">' +
+      '<span class="ic">📝</span><b>Annat</b><span>Beskriv vad du behöver hjälp med</span></button>' +
+  '</div>';
 
   s1.addEventListener('click', function(e){
     var b = e.target.closest('.jobb-card'); if(!b) return;
-    aktivtJobb = JOBB[+b.getAttribute('data-i')];
+    var i = b.getAttribute('data-i');
     valda = {};
-    ritaFragor();
+    if(i === 'annat'){
+      aktivtJobb = { id:'annat', namn:'Övrigt', ikon:'📝' };
+      ritaAnnat();
+    } else {
+      aktivtJobb = JOBB[+i];
+      ritaFragor();
+    }
     visaSteg(2);
   });
+
+  // --- Steg 2 (alternativ): fritext för "Annat" ---
+  function ritaAnnat(){
+    s2.innerHTML =
+      '<div style="margin-bottom:6px"><span class="eyebrow">Övrigt</span></div>' +
+      '<div class="q-block" style="border-bottom:0">' +
+        '<div class="q-num">Berätta kort</div>' +
+        '<div class="q-text">Beskriv vad du behöver hjälp med</div>' +
+        '<textarea class="q-textarea" id="annat-text" aria-label="Beskriv vad du behöver hjälp med" ' +
+          'placeholder="T.ex. vad problemet är, vad du vill ha gjort, eller vad du undrar över…"></textarea>' +
+      '</div>' +
+      '<div class="quiz-actions">' +
+        '<button type="button" class="btn btn-ghost" id="tillbaka">← Byt jobb</button>' +
+        '<button type="button" class="btn btn-primary" id="rakna" disabled>Fortsätt →</button>' +
+      '</div>';
+
+    var ta = document.getElementById('annat-text');
+    ta.addEventListener('input', function(){
+      document.getElementById('rakna').disabled = ta.value.trim().length === 0;
+    });
+    document.getElementById('tillbaka').addEventListener('click', function(){ visaSteg(1); });
+    document.getElementById('rakna').addEventListener('click', function(){
+      ritaAnnatResultat(ta.value.trim());
+      visaSteg(3);
+    });
+  }
+
+  // --- Steg 3 (alternativ): resultat för "Annat" ---
+  function ritaAnnatResultat(beskrivning){
+    var topp = '<div class="besok-box"><h3>Vi hör av oss med en offert</h3>' +
+      '<p>Din beskrivning skickas direkt till oss. Lämna dina uppgifter så återkommer vi med pris, eller bokar in ett kostnadsfritt besök om det behövs.</p></div>';
+
+    s3.innerHTML = topp +
+      '<div class="svar-lista"><div>Beskrivning <span>'+esc(beskrivning)+'</span></div></div>' +
+      '<form class="lead-form" id="lead">' +
+        '<input type="text" placeholder="Namn" required aria-label="Namn" />' +
+        '<input type="tel" placeholder="Telefon" aria-label="Telefon" />' +
+        '<input type="email" class="full" placeholder="E-post" required aria-label="E-post" />' +
+        '<button class="btn btn-primary full" type="submit">Skicka förfrågan →</button>' +
+      '</form>' +
+      '<div class="quiz-actions"><button type="button" class="btn btn-ghost" id="omstart">↺ Gör om</button></div>' +
+      '<div class="fine">Demo. I skarpt läge mejlas underlaget till kunden och elektrikern får en notis om ny lead.</div>';
+
+    document.getElementById('lead').addEventListener('submit', function(e){
+      e.preventDefault();
+      var f = this;
+      var namn = f.querySelector('input[type="text"]').value;
+      var telefon = f.querySelector('input[type="tel"]').value;
+      var epost = f.querySelector('input[type="email"]').value;
+      skickaLead(f, {
+        kundId: BLIXTOFFERT_KUND_ID,
+        jobbtyp: 'Övrigt',
+        kundNamn: namn,
+        kundTelefon: telefon,
+        kundMejl: epost,
+        prisLag: null,
+        prisHog: null,
+        platsbesok: true,
+        svar: ['Beskrivning: ' + beskrivning]
+      });
+    });
+    document.getElementById('omstart').addEventListener('click', function(){ visaSteg(1); });
+  }
 
   // --- Steg 2: frågor ---
   function ritaFragor(){
@@ -927,32 +1014,24 @@ function beraknaPris(jobb, valda){
     document.getElementById('lead').addEventListener('submit', function(e){
       e.preventDefault();
       var f = this;
-      if(BLIXTOFFERT_WEBHOOK){
-        var namn = f.querySelector('input[type="text"]').value;
-        var telefon = f.querySelector('input[type="tel"]').value;
-        var epost = f.querySelector('input[type="email"]').value;
-        fetch(BLIXTOFFERT_WEBHOOK, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            kundId: BLIXTOFFERT_KUND_ID,
-            jobbtyp: j.namn,
-            kundNamn: namn,
-            kundTelefon: telefon,
-            kundMejl: epost,
-            prisLag: r.kravBesok ? null : r.lag,
-            prisHog: r.kravBesok ? null : r.hog,
-            platsbesok: !!r.kravBesok,
-            svar: j.fragor.map(function(f){
-              var v = valda[f.id];
-              var txt = Array.isArray(v) ? v.map(function(x){ return x.k || x.t; }).join(', ') : (v.k || v.t);
-              return (f.kfraga || f.text) + ': ' + txt;
-            })
-          })
-        }).catch(function(){ /* tyst — kunden ska se bekräftelsen oavsett nätverksfel */ });
-      }
-      f.outerHTML = '<div class="ok-box"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>' +
-        '<div>Tack! I skarpt läge hade du fått en bekräftelse på mejlen och elektrikern en notis om din förfrågan.</div></div>';
+      var namn = f.querySelector('input[type="text"]').value;
+      var telefon = f.querySelector('input[type="tel"]').value;
+      var epost = f.querySelector('input[type="email"]').value;
+      skickaLead(f, {
+        kundId: BLIXTOFFERT_KUND_ID,
+        jobbtyp: j.namn,
+        kundNamn: namn,
+        kundTelefon: telefon,
+        kundMejl: epost,
+        prisLag: r.kravBesok ? null : r.lag,
+        prisHog: r.kravBesok ? null : r.hog,
+        platsbesok: !!r.kravBesok,
+        svar: j.fragor.map(function(f){
+          var v = valda[f.id];
+          var txt = Array.isArray(v) ? v.map(function(x){ return x.k || x.t; }).join(', ') : (v.k || v.t);
+          return (f.kfraga || f.text) + ': ' + txt;
+        })
+      });
     });
     document.getElementById('omstart').addEventListener('click', function(){ visaSteg(1); });
   }
