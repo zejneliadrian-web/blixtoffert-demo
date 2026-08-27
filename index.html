@@ -89,6 +89,20 @@
   .step::after{content:""; position:absolute; inset:0 auto 0 0; width:3px;
     background:linear-gradient(180deg,var(--cyan),var(--violet)); opacity:.8}
 
+  /* ---------- SMS-EXEMPEL ---------- */
+  .phone-mock{display:flex; justify-content:center}
+  .phone-frame{width:300px; border-radius:40px; padding:14px;
+    background:linear-gradient(160deg,#1c2338,#0a0e1a); border:1px solid var(--line);
+    box-shadow:0 50px 90px -40px rgba(0,0,0,.9)}
+  .phone-notch{width:90px; height:22px; margin:0 auto 10px; border-radius:0 0 14px 14px; background:#0a0e1a}
+  .phone-screen{background:#f4f5f7; border-radius:26px; padding:20px 16px 26px; min-height:220px}
+  .sms-meta{text-align:center; margin-bottom:18px}
+  .sms-meta .who{font-size:13px; font-weight:650; color:#111}
+  .sms-meta .when{font-size:11px; color:#8a8f98; margin-top:2px; font-family:var(--mono)}
+  .sms-bubble{background:#e9e9eb; color:#111; border-radius:18px 18px 18px 4px;
+    padding:12px 15px; font-size:14px; line-height:1.5; max-width:92%}
+  .sms-caption{text-align:center; color:var(--muted); font-size:13.5px; margin-top:22px; font-family:var(--mono)}
+
   /* ---------- QUIZ ---------- */
   .quiz-card{border:1px solid var(--line); border-radius:var(--radius);
     background:linear-gradient(180deg,var(--panel),var(--bg-2)); padding:32px;
@@ -391,6 +405,29 @@
         <p>Kunden ser sitt prisspann, du får kontaktuppgifter plus alla svar. Är jobbet för osäkert föreslås platsbesök istället för pris.</p>
       </div>
     </div>
+  </div>
+</section>
+
+<section id="sms-exempel">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Så ser det ut hos dig</span>
+      <h2>Ett SMS. Redo att ringas upp.</h2>
+      <p>Så fort en kund lämnar sina uppgifter går det här till din telefon — inget att logga in och kolla.</p>
+    </div>
+    <div class="phone-mock reveal">
+      <div class="phone-frame">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="sms-meta">
+            <div class="who">Blixtoffert</div>
+            <div class="when">nu</div>
+          </div>
+          <div class="sms-bubble">Nilssons Elektriska AB - Ny lead: Laddbox. 9500-12000 kr. Anna Andersson, 070-555 12 34. Placering: På husväggen | Effekt: Standard 11 kW</div>
+        </div>
+      </div>
+    </div>
+    <div class="sms-caption">Exempel-SMS från quizet härovan — jobbtyp, prisspann och kundens uppgifter i ett enda meddelande.</div>
   </div>
 </section>
 
