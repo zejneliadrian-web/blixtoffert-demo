@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blixtoffert – Mina leads</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#05070f; --bg-2:#080c17; --panel:#0e1424; --panel-2:#131b30;
+    --line:#1e2740; --line-soft:#161d33;
+    --cyan:#39e8ff; --violet:#8f6fff; --green:#54e39b; --amber:#ffd166;
+    --text:#e7ecf7; --muted:#8a93ab; --muted-2:#5f6884;
+    --radius:16px; --maxw:900px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh;
+    background:
+      radial-gradient(1200px 600px at 78% -8%, rgba(143,111,255,.14), transparent 60%),
+      radial-gradient(1000px 520px at 8% 4%, rgba(57,232,255,.10), transparent 55%),
+      var(--bg);
+    color:var(--text); font-family:var(--font); font-size:16px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:40px 20px}
+  a{color:inherit}
+  .brand{display:flex; align-items:center; gap:11px; font-weight:750; letter-spacing:-.02em; font-size:18px; margin-bottom:40px}
+  .bolt{width:26px; height:26px; flex:0 0 auto}
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:9px;
+    font-weight:650; font-size:15.5px; padding:13px 20px; border-radius:12px;
+    border:1px solid transparent; cursor:pointer; font-family:var(--font);
+    transition:transform .15s ease, box-shadow .2s ease;
+  }
+  .btn-primary{color:#04121a; background:linear-gradient(120deg,var(--cyan),var(--violet)); box-shadow:0 8px 30px -10px rgba(57,232,255,.55)}
+  .btn-primary:hover{transform:translateY(-2px)}
+  .btn-primary:disabled{opacity:.5; cursor:not-allowed; transform:none}
+  .btn-ghost{color:var(--text); border-color:var(--line); background:rgba(255,255,255,.02)}
+
+  .login-card{border:1px solid var(--line); border-radius:var(--radius);
+    background:linear-gradient(180deg,var(--panel),var(--bg-2)); padding:32px; max-width:420px; margin:60px auto 0}
+  .login-card h1{font-size:22px; margin:0 0 8px}
+  .login-card p{color:var(--muted); font-size:14.5px; margin:0 0 24px}
+  .field{margin-bottom:16px}
+  .field label{display:block; font-size:13.5px; color:var(--muted); margin-bottom:6px}
+  .field input{width:100%; background:var(--bg); border:1px solid var(--line); color:var(--text);
+    padding:12px 15px; border-radius:10px; font-size:15px; font-family:var(--font)}
+  .field input:focus{outline:2px solid var(--cyan); outline-offset:1px; border-color:transparent}
+  .error{color:#ff8b8b; font-size:14px; margin-top:14px; display:none}
+  .error.show{display:block}
+
+  header.top{display:flex; justify-content:space-between; align-items:center; margin-bottom:28px; flex-wrap:wrap; gap:14px}
+  header.top h1{font-size:24px; margin:0}
+  header.top .sub{color:var(--muted); font-size:14px; margin-top:4px}
+
+  .lead-card{border:1px solid var(--line-soft); border-radius:14px; background:var(--panel);
+    padding:22px 24px; margin-bottom:14px}
+  .lead-top{display:flex; justify-content:space-between; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:10px}
+  .lead-top .jobbtyp{font-size:17px; font-weight:680}
+  .lead-top .datum{font-family:var(--mono); font-size:12.5px; color:var(--muted-2)}
+  .lead-pris{font-family:var(--mono); font-size:15px; color:var(--green); margin-bottom:12px}
+  .lead-pris.besok{color:var(--amber)}
+  .lead-kontakt{display:flex; gap:18px; flex-wrap:wrap; font-size:14.5px; color:#cfd6e6; margin-bottom:10px}
+  .lead-kontakt b{color:var(--muted); font-weight:500; margin-right:4px}
+  .lead-svar{font-size:13.5px; color:var(--muted); border-top:1px dashed var(--line); padding-top:10px; white-space:pre-wrap}
+
+  .empty{color:var(--muted); text-align:center; padding:60px 20px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="hb" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#38e8ff"/><stop offset="1" stop-color="#8f6fff"/></linearGradient></defs><path d="M13.2 1.8 4 13.4h6.1L8.9 22.2 20 9.6h-6.4Z" fill="url(#hb)"/></svg>
+    Blixtoffert
+  </div>
+
+  <div id="login-view">
+    <div class="login-card">
+      <h1>Logga in</h1>
+      <p>Ange ditt kund-id och lösenord för att se dina leads.</p>
+      <form id="login-form">
+        <div class="field">
+          <label for="kundId">Kund-id</label>
+          <input type="text" id="kundId" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="losenord">Lösenord</label>
+          <input type="password" id="losenord" autocomplete="current-password" required />
+        </div>
+        <button class="btn btn-primary" type="submit" id="login-btn" style="width:100%">Logga in →</button>
+        <div class="error" id="login-error">Fel kund-id eller lösenord.</div>
+      </form>
+    </div>
+  </div>
+
+  <div id="dashboard-view" class="hidden">
+    <header class="top">
+      <div>
+        <h1 id="foretagsnamn">—</h1>
+        <div class="sub" id="lead-count">—</div>
+      </div>
+      <button class="btn btn-ghost" id="logout-btn">Logga ut</button>
+    </header>
+    <div id="leads-list"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var FUNCTION_URL = 'https://ahldxfezjkjjwgbwgahi.supabase.co/functions/v1/dashboard-login';
+  var STORAGE_KEY = 'blixtoffert_dashboard_session';
+
+  var loginView = document.getElementById('login-view');
+  var dashboardView = document.getElementById('dashboard-view');
+  var loginForm = document.getElementById('login-form');
+  var loginBtn = document.getElementById('login-btn');
+  var loginError = document.getElementById('login-error');
+  var foretagsnamnEl = document.getElementById('foretagsnamn');
+  var leadCountEl = document.getElementById('lead-count');
+  var leadsListEl = document.getElementById('leads-list');
+  var logoutBtn = document.getElementById('logout-btn');
+
+  function kr(n){
+    if(n === null || n === undefined) return '';
+    return Number(n).toLocaleString('sv-SE') + ' kr';
+  }
+
+  function formatDatum(iso){
+    try{
+      var d = new Date(iso);
+      return d.toLocaleString('sv-SE', { dateStyle:'short', timeStyle:'short' });
+    }catch(e){ return iso; }
+  }
+
+  function renderLeads(foretagsnamn, leads){
+    foretagsnamnEl.textContent = foretagsnamn;
+    leadCountEl.textContent = leads.length + (leads.length === 1 ? ' lead' : ' leads');
+
+    if(leads.length === 0){
+      leadsListEl.innerHTML = '<div class="empty">Inga leads än. De dyker upp här så fort någon fyller i quizet.</div>';
+      return;
+    }
+
+    leadsListEl.innerHTML = leads.map(function(lead){
+      var prisHtml;
+      if(lead.platsbesok || lead.pris_lag === null){
+        prisHtml = '<div class="lead-pris besok">Vill boka platsbesök</div>';
+      } else {
+        prisHtml = '<div class="lead-pris">' + kr(lead.pris_lag) + ' – ' + kr(lead.pris_hog) + '</div>';
+      }
+      var kontaktBits = [];
+      if(lead.kund_namn) kontaktBits.push('<span><b>Namn</b>' + escapeHtml(lead.kund_namn) + '</span>');
+      if(lead.kund_telefon) kontaktBits.push('<span><b>Tel</b>' + escapeHtml(lead.kund_telefon) + '</span>');
+      if(lead.kund_mejl) kontaktBits.push('<span><b>E-post</b>' + escapeHtml(lead.kund_mejl) + '</span>');
+
+      return '<div class="lead-card">' +
+        '<div class="lead-top"><span class="jobbtyp">' + escapeHtml(lead.jobbtyp) + '</span>' +
+          '<span class="datum">' + formatDatum(lead.created_at) + '</span></div>' +
+        prisHtml +
+        '<div class="lead-kontakt">' + kontaktBits.join('') + '</div>' +
+        (lead.svar ? '<div class="lead-svar">' + escapeHtml(lead.svar) + '</div>' : '') +
+      '</div>';
+    }).join('');
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"]/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];
+    });
+  }
+
+  function showDashboard(kundId, losenord, foretagsnamn, leads){
+    loginView.classList.add('hidden');
+    dashboardView.classList.remove('hidden');
+    renderLeads(foretagsnamn, leads);
+    try{
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ kundId: kundId, losenord: losenord }));
+    }catch(e){}
+  }
+
+  function doLogin(kundId, losenord){
+    loginBtn.disabled = true;
+    loginBtn.textContent = 'Loggar in …';
+    loginError.classList.remove('show');
+
+    return fetch(FUNCTION_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kundId: kundId, losenord: losenord })
+    }).then(function(res){
+      if(!res.ok){
+        throw new Error('auth-failed');
+      }
+      return res.json();
+    }).then(function(data){
+      showDashboard(kundId, losenord, data.foretagsnamn, data.leads);
+    }).catch(function(){
+      loginError.classList.add('show');
+      try{ sessionStorage.removeItem(STORAGE_KEY); }catch(e){}
+    }).finally(function(){
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Logga in →';
+    });
+  }
+
+  loginForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    var kundId = document.getElementById('kundId').value.trim();
+    var losenord = document.getElementById('losenord').value;
+    doLogin(kundId, losenord);
+  });
+
+  logoutBtn.addEventListener('click', function(){
+    try{ sessionStorage.removeItem(STORAGE_KEY); }catch(e){}
+    dashboardView.classList.add('hidden');
+    loginView.classList.remove('hidden');
+    loginForm.reset();
+  });
+
+  // Försök återuppta session (per flik, rensas när fliken stängs)
+  (function tryResumeSession(){
+    var raw;
+    try{ raw = sessionStorage.getItem(STORAGE_KEY); }catch(e){ return; }
+    if(!raw) return;
+    var session;
+    try{ session = JSON.parse(raw); }catch(e){ return; }
+    if(!session || !session.kundId || !session.losenord) return;
+    doLogin(session.kundId, session.losenord);
+  })();
+})();
+</script>
+</body>
+</html>
