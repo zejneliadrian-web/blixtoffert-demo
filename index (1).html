@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blixtoffert demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: berättelse till vänster, mobil till höger. Mobil först på smal skärm. */
+:root{
+  --paper:#f4f6f9; --panel:#ffffff; --ink:#0f172a; --muted:#566070; --line:#dde2e9;
+  --accent:#f2b400; --accent-ink:#1b1400; --ok:#12804a; --bad:#c62828; --screen:#eef1f5;
+  --bezel:#0f172a; --focus:#1d4ed8;
+  --font-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --font-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0d1117; --panel:#161d27; --ink:#eef2f7; --muted:#9aa5b5; --line:#2a3340;
+    --ok:#3ccf82; --bad:#ff7b7b; --screen:#10161e; --bezel:#05080d; --focus:#8ab4ff;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0d1117; --panel:#161d27; --ink:#eef2f7; --muted:#9aa5b5; --line:#2a3340;
+  --ok:#3ccf82; --bad:#ff7b7b; --screen:#10161e; --bezel:#05080d; --focus:#8ab4ff;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--font-body);-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+.pill{display:inline-block;background:var(--accent);color:var(--accent-ink);font:700 12px/1 var(--font-body);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px}
+h1{font:700 clamp(34px,6vw,54px)/1 var(--font-display);margin:14px 0 8px;text-wrap:balance}
+.lede{color:var(--muted);max-width:60ch;margin:0 0 20px}
+
+.stepper{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;list-style:none;padding:0;margin:0 0 20px}
+.stepper button{width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 8px;cursor:pointer;font-weight:600;font-size:12px;line-height:1.2;display:flex;flex-direction:column;gap:6px;min-height:60px}
+.stepper .n{font:700 20px/1 var(--font-display);color:var(--muted)}
+.stepper button[aria-current="step"]{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--accent)}
+.stepper button[aria-current="step"] .n{color:var(--ink)}
+
+.stage{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+.device{order:-1}
+@media(min-width:900px){
+  .stage{grid-template-columns:minmax(0,1fr) 400px;align-items:start}
+  .device{order:0}
+  .story{position:sticky;top:20px}
+}
+.story{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.story h2{font:700 clamp(26px,4vw,34px)/1.05 var(--font-display);margin:0 0 10px;text-wrap:balance}
+.story p{margin:0 0 14px;color:var(--muted)}
+.story ul{margin:0 0 16px;padding-left:20px}
+.story li{margin:4px 0}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--panel);border-radius:10px;padding:11px 16px;font-weight:600;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.accent{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+.phone{width:100%;max-width:400px;margin:0 auto;background:var(--bezel);border-radius:38px;padding:10px;box-shadow:0 18px 40px rgba(15,23,42,.18)}
+.screen{position:relative;background:var(--screen);border-radius:29px;height:640px;overflow:hidden;display:flex;flex-direction:column}
+.sbar{display:flex;justify-content:space-between;align-items:center;padding:10px 20px 4px;font-weight:600;font-size:13px;flex:none}
+.view{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+
+/* Samtal */
+#view-call{background:#0b1220;color:#fff}
+#view-call .sbar{color:#fff}
+.lock{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
+.avatar{width:84px;height:84px;border-radius:50%;background:#1d2a44;display:grid;place-items:center;color:var(--accent)}
+.avatar svg{width:38px;height:38px}
+.lock .who{font:700 30px/1 var(--font-display)}
+.lock .status{color:#aab6cc;min-height:24px}
+.ring .avatar{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(242,180,0,.45)}50%{box-shadow:0 0 0 18px rgba(242,180,0,0)}}
+.endbtn{width:60px;height:60px;border-radius:50%;background:#d93025;border:0;display:grid;place-items:center;margin-top:18px}
+.endbtn svg{width:28px;height:28px;transform:rotate(135deg);fill:#fff}
+#view-call.ended .endbtn{background:#3a4560}
+.banner{position:absolute;left:10px;right:10px;top:46px;background:rgba(255,255,255,.96);color:#0f172a;border-radius:16px;padding:12px 14px;text-align:left;border:0;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3);transform:translateY(-140%);transition:transform .35s ease;z-index:3;display:block;width:calc(100% - 20px)}
+.banner.on{transform:none}
+.banner small{color:#566070;display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px}
+.banner b{display:block;font-size:14px}
+.banner span{display:block;font-size:14px;color:#334155}
+.callfoot{padding:0 20px 24px;display:flex;justify-content:center;gap:8px}
+.callfoot .btn{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.callfoot .btn.ghost{background:transparent;color:#dbe3f0;border-color:#34415c}
+
+/* Appbar */
+.appbar{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+.logo svg{width:18px;height:18px}
+.appbar b{display:block;line-height:1.15}
+.appbar small{color:var(--muted)}
+.back{border:0;background:transparent;color:var(--muted);font-weight:600;padding:8px;margin:-8px 0 -8px -8px;cursor:pointer;min-height:44px}
+
+/* SMS */
+.thread{flex:1;padding:18px 14px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+.when{align-self:center;color:var(--muted);font-size:12px;margin-bottom:6px}
+.bubble{background:var(--panel);border:1px solid var(--line);border-radius:18px 18px 18px 6px;padding:12px 14px;max-width:88%}
+.bubble p{margin:0 0 10px}
+.smslink{display:inline-block;color:var(--focus);text-decoration:underline;text-underline-offset:2px;word-break:break-all;padding:6px 0;min-height:44px}
+.meta{color:var(--muted);font-size:12px;margin-top:4px}
+
+/* Quiz */
+.bar{height:5px;background:var(--line);flex:none}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s ease}
+.qwrap{flex:1;min-height:0;overflow:auto;padding:18px 16px}
+.qstep{color:var(--muted);font-size:13px;margin-bottom:6px}
+.qwrap h3{font:700 28px/1.05 var(--font-display);margin:0 0 14px;text-wrap:balance}
+.opts{display:grid;gap:8px}
+.opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;width:100%;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:52px}
+.opt span{color:var(--muted);font-size:14px}
+.opt.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.field{display:grid;gap:4px;margin-bottom:12px}
+.field label{font-weight:600;font-size:14px}
+.field input,.field textarea{width:100%;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
+.field textarea{min-height:96px;resize:vertical}
+.inwrap{position:relative}
+.inwrap input{min-height:58px;padding:22px 12px 6px}
+.flabel{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;white-space:nowrap;font-size:16px;transition:top .15s ease,font-size .15s ease,transform .15s ease}
+.inwrap input:focus ~ .flabel,.inwrap input:not(:placeholder-shown) ~ .flabel{top:7px;transform:none;font-size:12px}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.toprow .btn{min-height:40px;padding:8px 14px}
+@media (prefers-reduced-motion: reduce){.flabel{transition:none}}
+.hint{color:var(--muted);font-size:13px}
+.err{color:var(--bad);font-size:13px;min-height:18px}
+.status-ok{color:var(--ok);font-weight:600}
+.status-bad{color:var(--bad);font-weight:600}
+.qfoot{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--panel);flex:none}
+.qfoot .btn{flex:1}
+.qfoot .btn.ghost{flex:none}
+
+/* Resultat */
+.price{background:var(--ink);color:var(--panel);border-radius:14px;padding:16px;margin-bottom:14px}
+.price small{display:block;opacity:.75}
+.price strong{display:block;font:700 40px/1.05 var(--font-display);margin:4px 0}
+dl.sum{margin:0 0 14px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px}
+dl.sum dt{color:var(--muted)}
+dl.sum dd{margin:0;font-weight:500}
+.next{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.next b{display:block;margin-bottom:2px}
+
+/* Hantverkarens vy */
+.push{background:var(--ink);color:var(--panel);border-radius:14px;padding:12px 14px;margin:14px 14px 10px;font-size:14px}
+.push small{opacity:.7;display:flex;justify-content:space-between}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 14px 12px}
+.card h4{margin:0 0 8px;font:700 22px/1.1 var(--font-display)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{font-size:12px;font-weight:600;border-radius:999px;padding:4px 9px;border:1px solid var(--line)}
+.chip.ok{color:var(--ok);border-color:currentColor}
+.chip.hot{color:var(--bad);border-color:currentColor}
+.timeline{list-style:none;margin:8px 0 0;padding:0;font-size:14px}
+.timeline li{display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--line)}
+.timeline time{color:var(--muted);width:44px;flex:none;font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.tile{background:var(--screen);border-radius:10px;padding:10px}
+.tile b{display:block;font:700 28px/1 var(--font-display);font-variant-numeric:tabular-nums}
+.tile span{color:var(--muted);font-size:13px}
+.foot{color:var(--muted);font-size:13px;margin-top:22px;text-align:center}
+
+/* Startskärm */
+.cover{position:absolute;inset:0;z-index:10;background:rgba(11,18,32,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;color:#fff}
+.cover .playbtn{width:92px;height:92px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 0 0 10px rgba(242,180,0,.22)}
+.cover .playbtn svg{width:38px;height:38px;margin-left:5px}
+.cover b{font:700 28px/1 var(--font-display)}
+.cover span{color:#c3cde0;max-width:26ch}
+@media (prefers-reduced-motion: reduce){
+  .ring .avatar{animation:none}
+  .banner,.bar i{transition:none}
+}
+
+/* Hemskärm och notis */
+#view-home{background:linear-gradient(170deg,#16304a,#2d6a84 70%,#3f8b94);color:#fff}
+#view-home .sbar{color:#fff}
+.homegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 8px;padding:36px 14px 0}
+.app{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;text-align:center}
+.ai{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;font-style:normal;color:#fff}
+.ai svg{width:60%;height:60%}
+.ai b{font:700 26px/1 var(--font-body)}
+.badge{position:absolute;top:-6px;right:calc(50% - 36px);min-width:20px;height:20px;border-radius:10px;background:#ff3b30;color:#fff;font:700 12px/20px var(--font-body);text-align:center;font-style:normal;padding:0 5px}
+.dock{margin:auto 12px 14px;background:rgba(255,255,255,.22);border-radius:26px;padding:12px;display:grid;grid-template-columns:repeat(4,1fr);justify-items:center}
+.taphint{margin:30px auto 0;background:rgba(255,255,255,.2);border-radius:999px;padding:8px 14px;font-size:14px;width:max-content}
+.notif{position:absolute;left:10px;right:10px;top:44px;z-index:3;display:flex;gap:10px;text-align:left;background:rgba(255,255,255,.97);color:#0f172a;border:0;border-radius:20px;padding:12px;box-shadow:0 10px 28px rgba(0,0,0,.35);transform:translateY(-160%);transition:transform .45s cubic-bezier(.2,.9,.3,1.15);cursor:pointer;width:calc(100% - 20px)}
+.notif.on{transform:none}
+.nicon{width:38px;height:38px;border-radius:10px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+.nicon svg{width:20px;height:20px}
+.ntext{flex:1;min-width:0}
+.ntext small{display:flex;justify-content:space-between;color:#566070;font-size:12px}
+.ntext b{display:block;font-size:15px}
+.ntext .nb{display:block;font-size:14px;color:#334155}
+
+/* Jobbvy */
+.qwrap .card{margin:0 0 12px}
+.jbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.btn.ghost.sel{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.jbtns .sel::before{content:"\2713\00a0"}
+.jbtns .btn{padding:11px 8px;white-space:nowrap}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 8px;font-weight:600;min-height:44px;cursor:pointer}
+.seg button[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+@media (prefers-reduced-motion: reduce){.notif{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toprow">
+    <span class="pill">Demo</span>
+    <button type="button" class="btn ghost" id="restart">Börja om</button>
+  </div>
+  <h1>Blixtoffert</h1>
+  <p class="lede">Så fångar en elfirma upp jobbet även när de missar samtalet. Klicka dig igenom hela flödet, från missat samtal till färdig förfrågan.</p>
+
+  <ol class="stepper" id="stepper">
+    <li><button type="button" data-go="call"><span class="n">1</span>Missat samtal</button></li>
+    <li><button type="button" data-go="sms"><span class="n">2</span>SMS</button></li>
+    <li><button type="button" data-go="quiz"><span class="n">3</span>Quiz</button></li>
+    <li><button type="button" data-go="home"><span class="n">4</span>Notis</button></li>
+    <li><button type="button" data-go="job"><span class="n">5</span>Jobb</button></li>
+  </ol>
+
+  <div class="stage">
+    <section class="story" aria-live="polite">
+      <h2 id="storyH"></h2>
+      <p id="storyP"></p>
+      <ul id="storyL"></ul>
+    </section>
+
+    <div class="device">
+      <div class="phone">
+        <div class="screen">
+
+          <div class="cover" id="cover">
+            <button type="button" class="playbtn" id="playBtn" aria-label="Spela upp demon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button>
+            <b>Spela upp demon</b>
+            <span>Tryck för att se vad som händer när kunden ringer och ingen svarar.</span>
+          </div>
+
+          <!-- 1. Samtal -->
+          <div class="view" id="view-call">
+            <div class="sbar"><span>14:32</span><span>Kundens mobil</span></div>
+            <button type="button" class="banner" id="banner" aria-label="Öppna meddelandet">
+              <small><span>Meddelanden</span><span>nu</span></small>
+              <b>Exempel El AB</b>
+              <span>Hej! Vi missade ditt samtal. Få ett pris direkt…</span>
+            </button>
+            <div class="lock ring" id="lock">
+              <div class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/></svg></div>
+              <div class="who">Exempel El AB</div>
+              <div class="status" id="callStatus">Ringer…</div>
+              <div class="endbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11 11 0 0 0 3.5.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.2.2 2.4.6 3.5a1 1 0 0 1-.25 1z"/></svg></div>
+            </div>
+            <div class="callfoot">
+              <button type="button" class="btn" id="openSms" hidden>Öppna meddelandet</button>
+              <button type="button" class="btn ghost" id="replay">Spela om</button>
+            </div>
+          </div>
+
+          <!-- 2. SMS -->
+          <div class="view" id="view-sms" hidden>
+            <div class="sbar"><span>14:32</span><span>Kundens mobil</span></div>
+            <div class="appbar">
+              <button type="button" class="back" data-go="call" aria-label="Tillbaka">‹ Tillbaka</button>
+              <div><b>Exempel El AB</b><small>SMS</small></div>
+            </div>
+            <div class="thread">
+              <div class="when">Idag 14:32</div>
+              <div class="bubble">
+                <p>Hej! Det här är Exempel El AB. Vi missade ditt samtal eftersom vi är ute på jobb. Klicka på länken nedan, svara på några snabba frågor och få ett pris direkt. Sedan ringer vi upp dig.</p>
+                <a class="smslink" href="#" data-go="quiz">exempel-el.se/offert</a>
+              </div>
+              <div class="meta">Skickades automatiskt 5 sekunder efter det missade samtalet.</div>
+            </div>
+          </div>
+
+          <!-- 3. Quiz -->
+          <div class="view" id="view-quiz" hidden>
+            <div class="sbar"><span>14:33</span><span>Kundens mobil</span></div>
+            <div class="appbar">
+              <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/></svg></div>
+              <div><b>Exempel El AB</b><small>Prisuppskattning på en minut</small></div>
+            </div>
+            <div class="bar"><i id="qbar"></i></div>
+            <div class="qwrap" id="quizBody"></div>
+            <div class="qfoot" id="quizFoot">
+              <button type="button" class="btn ghost" id="qBack">Tillbaka</button>
+              <button type="button" class="btn" id="qNext">Nästa</button>
+            </div>
+          </div>
+
+          <!-- Resultat -->
+          <div class="view" id="view-result" hidden>
+            <div class="sbar"><span>14:34</span><span>Kundens mobil</span></div>
+            <div class="appbar">
+              <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/></svg></div>
+              <div><b>Exempel El AB</b><small>Din prisuppskattning</small></div>
+            </div>
+            <div class="qwrap">
+              <div class="price"><small>Uppskattat pris</small><strong id="rPrice"></strong><small id="rNote"></small></div>
+              <dl class="sum" id="rSum"></dl>
+              <div class="next"><b>Vad händer nu?</b>Vi ringer dig inom 30 minuter på vardagar 07–17. Du behöver inte göra något mer.</div>
+              <button type="button" class="btn accent" style="width:100%" data-go="home">Se hur firman får förfrågan</button>
+            </div>
+          </div>
+
+          <!-- 4. Notis på hemskärmen -->
+          <div class="view" id="view-home" hidden>
+            <div class="sbar"><span>14:34</span><span>Elektrikerns mobil</span></div>
+            <button type="button" class="notif" id="notif" aria-label="Öppna notisen">
+              <span class="nicon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/></svg></span>
+              <span class="ntext"><small><span>Blixtoffert</span><span>nu</span></small><b>Ny verifierad förfrågan</b><span class="nb" id="nBody"></span></span>
+            </button>
+            <div class="homegrid">
+              <div class="app"><i class="ai" style="background:#fff;color:#d93025"><b>30</b></i><span>Kalender</span></div>
+              <div class="app"><i class="ai" style="background:#fff"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="4.5" fill="#f59e0b"/><circle cx="15" cy="15" r="4.5" fill="#3b82f6"/></svg></i><span>Foton</span></div>
+              <div class="app"><i class="ai" style="background:#3a3f4a"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="3" fill="#cbd5e1"/><circle cx="12" cy="13" r="3.5" fill="#3a3f4a"/></svg></i><span>Kamera</span></div>
+              <div class="app"><i class="ai" style="background:#34a853"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6c0 4.5 6 12 6 12s6-7.5 6-12a6 6 0 0 0-6-6z" fill="#fff"/><circle cx="12" cy="9" r="2.3" fill="#34a853"/></svg></i><span>Kartor</span></div>
+              <div class="app"><i class="ai" style="background:var(--accent);color:var(--accent-ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/></svg></i><span>Blixtoffert</span><em class="badge">1</em></div>
+              <div class="app"><i class="ai" style="background:#fde68a"><svg viewBox="0 0 24 24"><path d="M6 8h12M6 12h12M6 16h8" stroke="#a16207" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></i><span>Anteckningar</span></div>
+              <div class="app"><i class="ai" style="background:#8b95a5"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg></i><span>Inställningar</span></div>
+            </div>
+            <div class="taphint" id="tapHint" hidden>Tryck på notisen</div>
+            <div class="dock">
+              <i class="ai" style="background:#34c759"><svg viewBox="0 0 24 24"><path fill="#fff" d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11 11 0 0 0 3.5.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.2.2 2.4.6 3.5a1 1 0 0 1-.25 1z"/></svg></i>
+              <i class="ai" style="background:#2f7cf6"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="2"/><path d="M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5z" fill="#fff"/></svg></i>
+              <i class="ai" style="background:#34c759"><svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="#fff"/></svg></i>
+              <i class="ai" style="background:#2f7cf6"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="#fff"/><path d="m4 8 8 6 8-6" fill="none" stroke="#2f7cf6" stroke-width="1.8"/></svg></i>
+            </div>
+          </div>
+
+          <!-- 5. Jobbvy -->
+          <div class="view" id="view-job" hidden>
+            <div class="sbar"><span>14:34</span><span>Elektrikerns mobil</span></div>
+            <div class="appbar">
+              <button type="button" class="back" data-go="home" aria-label="Tillbaka till hemskärmen">‹ Hem</button>
+              <div><b>Ny förfrågan</b><small>Blixtoffert</small></div>
+            </div>
+            <div class="qwrap">
+              <div class="card">
+                <h4 id="jName"></h4>
+                <div id="jPhone"></div>
+                <div class="chips" id="jChips"></div>
+                <div class="jbtns">
+                  <button type="button" class="btn ghost" id="jCall" aria-pressed="false">Ring</button>
+                  <button type="button" class="btn ghost" id="jSms" aria-pressed="false">Skicka SMS</button>
+                </div>
+                <div class="hint" id="jDemo" aria-live="polite"></div>
+              </div>
+              <div class="card">
+                <h4>Status</h4>
+                <div class="seg" id="jStatus" role="radiogroup" aria-label="Status"></div>
+                <div class="hint" id="jStatusNote" style="margin-top:10px"></div>
+              </div>
+              <div class="card">
+                <h4>Jobbet</h4>
+                <dl class="sum" id="jSum"></dl>
+              </div>
+              <div class="card">
+                <h4>Tidslinje</h4>
+                <ul class="timeline">
+                  <li><time>14:32</time><span>Missat samtal, SMS skickat automatiskt</span></li>
+                  <li><time>14:33</time><span>Kunden öppnade quizet</span></li>
+                  <li><time>14:34</time><span>Nummer verifierat, förfrågan klar</span></li>
+                  <li><time>14:34</time><span>Notis skickad till firman</span></li>
+                </ul>
+              </div>
+              <div class="card">
+                <h4>Veckan i siffror</h4>
+                <div class="hint" style="margin-bottom:8px">Exempeldata</div>
+                <div class="tiles">
+                  <div class="tile"><b>12</b><span>Missade samtal</span></div>
+                  <div class="tile"><b>12</b><span>SMS skickade</span></div>
+                  <div class="tile"><b>5</b><span>Ifyllda quiz</span></div>
+                  <div class="tile"><b>4</b><span>Verifierade leads</span></div>
+                </div>
+              </div>
+              <button type="button" class="btn ghost" style="width:100%" id="again">Spela upp demon igen</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="foot">Demo med exempelpriser och exempeldata. Firma, namn och nummer är påhittade.</p>
+</div>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)};
+  var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  var VIEWS=['call','sms','quiz','result','home','job'];
+  var STAGE={call:0,sms:1,quiz:2,result:2,home:3,job:4};
+  var STORY=[
+    {h:'Kunden ringer och ingen hinner svara',
+     p:'Elektrikern står på en stege eller ligger under en elcentral. Samtalet missas, och kunden ringer nästa firma i sökresultatet.',
+     l:['Den som svarar först har ofta bäst chans att få jobbet','Utan uppföljning går kunden vidare till någon annan']},
+    {h:'Ett SMS fångar kunden direkt',
+     p:'Systemet upptäcker det missade samtalet och skickar ett SMS inom några sekunder, med en länk till prisuppskattningen.',
+     l:['Skickas automatiskt, dygnet runt','Kunden får svar utan att vänta på återringning','Länken leder till firmans eget offertquiz']},
+    {h:'Quizet ger kunden ett pris och firman en färdig förfrågan',
+     p:'Kunden svarar på sex korta frågor och ser ett prisintervall direkt. Prova själv. Postnummer 75320 ligger inom området, 90000 utanför.',
+     l:['Telefonnumret verifieras med en SMS-kod','Postnumret kontrolleras mot firmans område','Frågorna sorterar fram rätt typ av jobb']},
+    {h:'Firman får en notis direkt',
+     p:'När kunden har verifierat sitt nummer skickas en notis till elektrikerns mobil. Då vet firman att en riktig förfrågan väntar, även om de står på en stege.',
+     l:['Notisen kommer inom sekunder','Bara verifierade förfrågningar ger notis','Tryck på notisen för att se jobbet']},
+    {h:'Jobbvyn samlar allt på ett ställe',
+     p:'Firman ser vad kunden vill ha, hur bråttom det är och vilket pris kunden fått. Ring direkt, och sätt status så att varje jobb går att följa. Prova att byta status.',
+     l:['Kundens svar, nummer och tidslinje','Status från ny förfrågan till vunnet jobb','Siffror per vecka visar vad som fungerar']}
+  ];
+
+  var JOBS=[
+    {id:'box',l:'Laddbox för elbil',s:'Installation hemma eller på garage'},
+    {id:'central',l:'Byte av elcentral',s:'Ny central eller uppgradering'},
+    {id:'punkt',l:'Nya uttag och belysning',s:'Spotlights, uttag, strömbrytare'},
+    {id:'fel',l:'Felsökning och reparation',s:'Jordfelsbrytare löser ut, strömlöst'},
+    {id:'annat',l:'Något annat',s:'Vi ringer upp och reder ut det'}
+  ];
+  var SIZES={
+    box:[{l:'Kort avstånd till elcentralen',s:'Under 10 meter kabel',r:[11000,14000]},
+         {l:'Normalt avstånd',s:'10 till 25 meter',r:[13000,18000]},
+         {l:'Långt avstånd eller grävning',s:'Över 25 meter eller utomhus',r:[18000,26000]}],
+    central:[{l:'Lägenhet eller litet hus',s:'',r:[14000,22000]},
+             {l:'Normal villa',s:'',r:[20000,32000]},
+             {l:'Stor villa eller trefas',s:'Uppgradering av säkringsstorlek',r:[30000,45000]}],
+    punkt:[{l:'1 till 3 punkter',s:'',r:[3000,6000]},
+           {l:'4 till 10 punkter',s:'',r:[6000,14000]},
+           {l:'Större ombyggnad',s:'Flera rum',r:[14000,30000]}],
+    fel:[{l:'Ett enstaka fel',s:'',r:[1500,3000]},
+         {l:'Flera fel eller oklar orsak',s:'',r:[3000,6000]}]
+  };
+  var WHENS=[
+    {l:'Akut, så snart som möjligt',m:1.25,hot:true},
+    {l:'Inom 2 veckor',m:1},
+    {l:'Inom 2 månader',m:1},
+    {l:'Jag planerar bara',m:1}
+  ];
+  var STEPS=['job','size','when','zip','contact','verify'];
+  var SAMPLE={job:'box',size:1,when:0,zip:'75320',name:'Adam Berg',phone:'070 123 45 67'};
+  var CODE='4821';
+
+  var A={}, step=0, done=false, timers=[], started=false, stIdx=0, curData=SAMPLE;
+
+  function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
+  function inArea(z){return /^(1|7)\d{4}$/.test(z)}
+  function validPhone(p){return /^(\+46|0)7\d{8}$/.test(String(p).replace(/[\s-]/g,''))}
+  function range(a){
+    if(a.job==='annat')return null;
+    var s=SIZES[a.job][a.size], m=WHENS[a.when].m;
+    var r=function(x){return Math.round(x*m/500)*500};
+    return [r(s.r[0]),r(s.r[1])];
+  }
+  function priceText(a){var r=range(a);return r?fmt(r[0])+'–'+fmt(r[1])+' kr':'Pris efter samtal'}
+  function jobOf(id){return JOBS.filter(function(j){return j.id===id})[0]}
+
+  function clearTimers(){timers.forEach(clearTimeout);timers=[]}
+
+  function idleCall(){
+    clearTimers();
+    $('#view-call').classList.remove('ended');
+    $('#lock').classList.remove('ring');
+    $('#callStatus').textContent='Redo att ringa';
+    $('#banner').classList.remove('on');
+    $('#openSms').hidden=true;
+    $('#cover').hidden=false;
+  }
+
+  function playCall(){
+    clearTimers();
+    started=true;
+    $('#cover').hidden=true;
+    var v=$('#view-call');
+    v.classList.remove('ended');
+    $('#lock').classList.add('ring');
+    $('#callStatus').textContent='Ringer…';
+    $('#banner').classList.remove('on');
+    $('#openSms').hidden=true;
+    timers.push(setTimeout(function(){
+      $('#callStatus').textContent='Ingen svarade';
+      $('#lock').classList.remove('ring');
+      v.classList.add('ended');
+    },3200));
+    timers.push(setTimeout(function(){
+      $('#banner').classList.add('on');
+      $('#openSms').hidden=false;
+    },4800));
+  }
+
+  function show(v){
+    VIEWS.forEach(function(n){$('#view-'+n).hidden=(n!==v)});
+    var st=STAGE[v];
+    $$('#stepper button').forEach(function(b,i){
+      if(i===st)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+    });
+    var s=STORY[st];
+    $('#storyH').textContent=s.h;
+    $('#storyP').textContent=s.p;
+    $('#storyL').innerHTML=s.l.map(function(x){return '<li>'+esc(x)+'</li>'}).join('');
+    if(v==='call'){ if(started)playCall();else idleCall(); }
+    else{ clearTimers(); $('#cover').hidden=true; }
+    if(v==='quiz')renderQuiz();
+    if(v==='result')fillResult();
+    if(v==='home')playHome();
+    if(v==='job')fillJob();
+    var vw=$('#view-'+v); if(vw)vw.scrollTop=0;
+  }
+
+  /* Quiz */
+  function renderQuiz(){
+    var id=STEPS[step], h='', body=$('#quizBody');
+    $('#qbar').style.width=((step+1)/STEPS.length*100)+'%';
+    var next=$('#qNext'); next.hidden=false; next.disabled=false; next.textContent='Nästa';
+    var head='<div class="qstep">Fråga '+(step+1)+' av '+STEPS.length+'</div>';
+    if(id==='job'){
+      next.hidden=true;
+      h=head+'<h3>Vad behöver du hjälp med?</h3><div class="opts">'+JOBS.map(function(j){
+        return '<button type="button" class="opt'+(A.job===j.id?' sel':'')+'" data-k="job" data-v="'+j.id+'"><b>'+esc(j.l)+'</b><span>'+esc(j.s)+'</span></button>';
+      }).join('')+'</div>';
+    }else if(id==='size'){
+      if(A.job==='annat'){
+        h=head+'<h3>Berätta kort vad det gäller</h3><div class="field"><label for="note">Beskrivning</label><textarea id="note" placeholder="Till exempel: jag vill byta ut gamla uttag i köket">'+esc(A.note||'')+'</textarea><div class="err" id="noteErr"></div></div>';
+      }else{
+        next.hidden=true;
+        h=head+'<h3>Hur stort är jobbet?</h3><div class="opts">'+SIZES[A.job].map(function(s,i){
+          return '<button type="button" class="opt'+(A.size===i?' sel':'')+'" data-k="size" data-v="'+i+'"><b>'+esc(s.l)+'</b>'+(s.s?'<span>'+esc(s.s)+'</span>':'')+'</button>';
+        }).join('')+'</div>';
+      }
+    }else if(id==='when'){
+      next.hidden=true;
+      h=head+'<h3>När vill du ha det gjort?</h3><div class="opts">'+WHENS.map(function(w,i){
+        return '<button type="button" class="opt'+(A.when===i?' sel':'')+'" data-k="when" data-v="'+i+'"><b>'+esc(w.l)+'</b></button>';
+      }).join('')+'</div>';
+    }else if(id==='zip'){
+      h=head+'<h3>Var ska jobbet utföras?</h3><div class="field"><label for="zip">Postnummer (5 siffror)</label><div class="inwrap"><input id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder=" " value="'+esc(A.zip||'')+'"><span class="flabel" aria-hidden="true">75320</span></div><div id="zipStatus" aria-live="polite" class="hint">Vi kontrollerar att adressen ligger inom firmans område.</div><div class="hint">Prova i demon: 75320 är inom området, 90000 är utanför.</div></div>';
+      next.disabled=!inArea(A.zip||'');
+    }else if(id==='contact'){
+      next.textContent='Skicka kod';
+      h=head+'<h3>Vart ska vi ringa?</h3><div class="field"><label for="nm">Förnamn och efternamn</label><div class="inwrap"><input id="nm" autocomplete="name" placeholder=" " value="'+esc(A.name||'')+'"><span class="flabel" aria-hidden="true">Adam Berg</span></div><div class="err" id="nmErr"></div></div><div class="field"><label for="ph">Mobilnummer</label><div class="inwrap"><input id="ph" inputmode="tel" autocomplete="tel" placeholder=" " value="'+esc(A.phone||'')+'"><span class="flabel" aria-hidden="true">070 123 45 67</span></div><div class="hint">Vi skickar en kod för att bekräfta numret.</div><div class="err" id="phErr"></div></div>';
+    }else if(id==='verify'){
+      next.textContent='Bekräfta och se pris';
+      h=head+'<h3>Bekräfta ditt nummer</h3><p class="hint" style="margin:0 0 12px">Vi har skickat en kod till '+esc(A.phone)+'.</p><div class="field"><label for="cd">Fyrsiffrig kod</label><input id="cd" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="0000"><div class="err" id="cdErr"></div><div class="hint">Demo: koden är '+CODE+'.</div></div>';
+    }
+    body.innerHTML=h;
+    var first=$('input,textarea',body); if(first&&id!=='zip'&&window.innerWidth>900)first.focus();
+  }
+
+  function advance(){
+    step++;
+    if(step>=STEPS.length){done=true;show('result');}else renderQuiz();
+  }
+
+  function onNext(){
+    var id=STEPS[step];
+    if(id==='size'&&A.job==='annat'){
+      var n=($('#note').value||'').trim();
+      if(n.length<3){$('#noteErr').textContent='Skriv en kort beskrivning.';return}
+      A.note=n;
+    }
+    if(id==='zip'&&!inArea(A.zip||''))return;
+    if(id==='contact'){
+      var nm=$('#nm').value.trim(), ph=$('#ph').value.trim(), bad=false;
+      $('#nmErr').textContent='';$('#phErr').textContent='';
+      if(nm.length<2){$('#nmErr').textContent='Skriv ditt namn.';bad=true}
+      if(!validPhone(ph)){$('#phErr').textContent='Skriv ett svenskt mobilnummer, till exempel 070 123 45 67.';bad=true}
+      if(bad)return;
+      A.name=nm;A.phone=ph;
+    }
+    if(id==='verify'){
+      if(($('#cd').value||'').trim()!==CODE){$('#cdErr').textContent='Fel kod. I demon är koden '+CODE+'.';return}
+    }
+    advance();
+  }
+
+  $('#quizBody').addEventListener('click',function(e){
+    var b=e.target.closest('.opt'); if(!b)return;
+    var k=b.getAttribute('data-k'), v=b.getAttribute('data-v');
+    if(k==='job'){A.job=v;delete A.size;delete A.note}
+    else A[k]=parseInt(v,10);
+    $$('.opt',$('#quizBody')).forEach(function(o){o.classList.toggle('sel',o===b)});
+    setTimeout(advance,180);
+  });
+  $('#quizBody').addEventListener('input',function(e){
+    if(e.target.id==='zip'){
+      var z=e.target.value.replace(/\D/g,'').slice(0,5); e.target.value=z; A.zip=z;
+      var st=$('#zipStatus'), ok=inArea(z);
+      if(z.length<5){st.className='hint';st.textContent='Vi kontrollerar att adressen ligger inom firmans område.'}
+      else if(ok){st.className='status-ok';st.textContent='Inom vårt område. Vi kan hjälpa dig.'}
+      else{st.className='status-bad';st.textContent='Tyvärr ligger adressen utanför vårt område.'}
+      $('#qNext').disabled=!ok;
+    }
+  });
+  $('#qNext').addEventListener('click',onNext);
+  $('#quizBody').addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();if(!$('#qNext').disabled)onNext()}
+  });
+  $('#qBack').addEventListener('click',function(){
+    if(step===0){show('sms');return}
+    step--;
+    if(STEPS[step]==='verify')step--;
+    renderQuiz();
+  });
+
+  function summaryRows(a){
+    var rows=[['Jobb',jobOf(a.job).l]];
+    if(a.job==='annat')rows.push(['Beskrivning',a.note||'']);
+    else rows.push(['Omfattning',SIZES[a.job][a.size].l]);
+    rows.push(['När',WHENS[a.when].l]);
+    rows.push(['Postnummer',a.zip]);
+    return rows;
+  }
+  function fillResult(){
+    var r=range(A);
+    $('#rPrice').textContent=priceText(A);
+    $('#rNote').textContent=r?'Preliminärt, inklusive arbete och material. Slutpris sätts efter besök.':'Vi ringer och går igenom jobbet innan vi ger ett pris.';
+    $('#rSum').innerHTML=summaryRows(A).map(function(x){return '<dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd>'}).join('');
+  }
+  var STATUSES=['Ny','Kontaktad','Offert skickad','Vunnet jobb'];
+  function dataNow(){return done?A:SAMPLE}
+  function playHome(){
+    var a=dataNow(); curData=a;
+    $('#notif').classList.remove('on');
+    $('#tapHint').hidden=true;
+    $('#nBody').textContent=a.name+' · '+jobOf(a.job).l+(WHENS[a.when].hot?' · Akut':'')+' · '+a.zip;
+    timers.push(setTimeout(function(){$('#notif').classList.add('on')},900));
+    timers.push(setTimeout(function(){$('#tapHint').hidden=false},1800));
+  }
+  function renderStatus(a){
+    $('#jStatus').innerHTML=STATUSES.map(function(s,i){
+      return '<button type="button" role="radio" aria-checked="'+(i===stIdx)+'" data-st="'+i+'">'+esc(s)+'</button>';
+    }).join('');
+    var n=$('#jStatusNote');
+    if(stIdx===0)n.textContent='Ingen har kontaktat kunden än. Kunden väntar på ett samtal inom 30 minuter.';
+    else if(stIdx===1)n.textContent='Markerad som kontaktad.';
+    else if(stIdx===2)n.textContent='Markerad som offert skickad.';
+    else{
+      var r=range(a), mid=r?Math.round((r[0]+r[1])/2/500)*500:'';
+      n.innerHTML='Loggas som vunnet jobb, så ni ser vad annonserna ger.<div class="field" style="margin:10px 0 0"><label for="jVal">Jobbvärde (kr)</label><input id="jVal" inputmode="numeric" value="'+mid+'"></div>';
+    }
+  }
+  function fillJob(){
+    var a=dataNow(); curData=a;
+    $('#jName').textContent=a.name;
+    $('#jPhone').textContent=a.phone;
+    $('#jDemo').textContent='';
+    pick(null);
+    $('#jChips').innerHTML=
+      '<span class="chip ok">Nummer verifierat</span><span class="chip ok">Inom området</span><span class="chip">Källa: missat samtal</span>'+
+      (WHENS[a.when].hot?'<span class="chip hot">Akut</span>':'');
+    var rows=summaryRows(a); rows.push(['Pris kunden såg',priceText(a)]);
+    $('#jSum').innerHTML=rows.map(function(x){return '<dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd>'}).join('');
+    renderStatus(a);
+  }
+  /* Navigering */
+  document.addEventListener('click',function(e){
+    var g=e.target.closest('[data-go]'); if(!g)return;
+    e.preventDefault();
+    var to=g.getAttribute('data-go');
+    if(to==='quiz'&&$('#view-quiz').hidden&&done){step=0;done=false;A={}}
+    show(to);
+  });
+  $('#banner').addEventListener('click',function(){show('sms')});
+  $('#openSms').addEventListener('click',function(){show('sms')});
+  $('#replay').addEventListener('click',playCall);
+  $('#playBtn').addEventListener('click',playCall);
+  function restart(){A={};step=0;done=false;started=false;stIdx=0;show('call')}
+  $('#restart').addEventListener('click',restart);
+  $('#again').addEventListener('click',restart);
+
+  $('#notif').addEventListener('click',function(){show('job')});
+  $('#jStatus').addEventListener('click',function(e){
+    var b=e.target.closest('[data-st]'); if(!b)return;
+    stIdx=parseInt(b.getAttribute('data-st'),10); renderStatus(curData);
+  });
+  function pick(btn){
+    ['#jCall','#jSms'].forEach(function(id){
+      var b=$(id), on=(b===btn);
+      b.classList.toggle('sel',on);
+      b.setAttribute('aria-pressed',on?'true':'false');
+    });
+  }
+  function demoAction(btn,msg){
+    pick(btn);
+    if(stIdx===0){stIdx=1;renderStatus(curData)}
+    $('#jDemo').textContent=msg;
+  }
+  $('#jCall').addEventListener('click',function(){demoAction(this,'I demon startas inget samtal. Status har satts till Kontaktad.')});
+  $('#jSms').addEventListener('click',function(){demoAction(this,'I demon skickas inget SMS. Status har satts till Kontaktad.')});
+
+  show('call');
+})();
+</script>
+</body>
+</html>
